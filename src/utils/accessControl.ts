@@ -19,21 +19,16 @@ export const assertCanAccessStudentData = (
   }
 };
 
-export const isVisibleTo = (requester: TokenPayload, user: User): boolean =>
-  !user.isSuperAdmin || user.id === requester.userId;
-
-export const filterVisibleUsers = (
-  requester: TokenPayload,
-  users: User[],
-): User[] => users.filter((user) => isVisibleTo(requester, user));
-
-export const assertCanReachUser = (
+export const assertCanModifyUser = (
   requester: TokenPayload,
   user: User,
 ): void => {
-  if (!isVisibleTo(requester, user)) {
+  const isSuperAdminOfAnotherUser =
+    user.isSuperAdmin && user.id !== requester.userId;
+
+  if (isSuperAdminOfAnotherUser) {
     throw new AppError(
-      "Only the super administrator can access this account.",
+      "Only the super administrator can modify this account.",
       403,
     );
   }

@@ -50,6 +50,7 @@ Once running:
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | PostgreSQL connection                                                              |
 | `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`               | account created or promoted as super administrator at startup                      |
 | `SCHOOL_TIME_ZONE`                                        | time zone used to decide whether a teacher is late (default `Indian/Antananarivo`) |
+| `RENDER_EXTERNAL_URL`                                     | public URL of the server, set automatically by Render; enables the keep-alive ping |
 
 Never commit the `.env` file.
 
@@ -96,8 +97,8 @@ Flow of a request: specification middleware (route, token, role, validation) →
 
 ### Super administrator
 
-- Only the super administrator can read or update the account.
-- Other accounts do not see it in `GET /users` and `GET /users/staff`.
+- Listed in `GET /users` and `GET /users/staff` and readable like any other account.
+- Only the super administrator can update the account.
 - Nobody can delete it, including itself.
 - It cannot be created through the API.
 

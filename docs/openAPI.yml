@@ -13,7 +13,7 @@ info:
 
     **Roles** – `ADMIN`, `SECRETARY`, `TEACHER`, `STUDENT`. The roles allowed on an operation are listed in `x-roles`.
 
-    **Super administrator** – only the super administrator can read, update or reach his own account. Nobody can delete it.
+    **Super administrator** – listed with the staff and readable like any other account, but only the super administrator can update his own account. Nobody can delete it, not even himself.
 
     **Grade workflow** – the admin opens a grade session, the secretary fills and submits it (grades are out of 20, a missing grade means the student is absent), the admin can correct the submitted grades then validates the session: grades are published and each report card is recomputed with the coefficients of the subjects.
 servers:
@@ -127,7 +127,7 @@ paths:
         - Users
       operationId: listUsers
       summary: List users
-      description: The super administrator is only listed to the super administrator.
+      description: The super administrator is listed like any other account.
       x-roles:
         - ADMIN
         - SECRETARY
@@ -210,7 +210,7 @@ paths:
         - Users
       operationId: listStaff
       summary: List the staff (every non-student account)
-      description: The super administrator is only listed to the super administrator.
+      description: The super administrator is listed like any other account.
       x-roles:
         - ADMIN
         - SECRETARY
@@ -431,7 +431,7 @@ paths:
         - Users
       operationId: getUserById
       summary: Get a user
-      description: The super administrator can only be read by the super administrator.
+      description: The super administrator can be read like any other account.
       x-roles:
         - ADMIN
         - SECRETARY
