@@ -13,8 +13,7 @@ import { TokenPayload } from "../utils/jwt";
 import {
   assertCanAccessStudentData,
   assertCanDeleteUser,
-  assertCanReachUser,
-  filterVisibleUsers,
+  assertCanModifyUser,
 } from "../utils/accessControl";
 import { User } from "../models/userModel";
 
@@ -71,19 +70,12 @@ const findUserOrThrow = async (id: string): Promise<User> => {
 };
 
 export const userService = {
-  getAllUsers: async (
-    filters: UserFilters,
-    requester: TokenPayload,
-  ): Promise<User[]> => {
-    const users = await userRepository.getAllUsers(filters);
-    return filterVisibleUsers(requester, users);
-  },
+  getAllUsers: (filters: UserFilters): Promise<User[]> =>
+    userRepository.getAllUsers(filters),
 
-  getStaff: async (requester: TokenPayload): Promise<User[]> => {
+  getStaff: async (): Promise<User[]> => {
     const everyone = await userRepository.getAllUsers();
-    return filterVisibleUsers(requester, everyone).filter(
-      (user) => user.role !== "STUDENT",
-    );
+    return everyone.filter((user) => user.role !== "STUDENT");
   },
 
   createAdministrator: async (dto: CreateAdministratorDto): Promise<User> => {
@@ -126,18 +118,13 @@ export const userService = {
     );
   },
 
-  getUserById: async (id: string, requester: TokenPayload): Promise<User> => {
-    const user = await findUserOrThrow(id);
-    assertCanReachUser(requester, user);
-    return user;
-  },
+  getUserById: (id: string): Promise<User> => findUserOrThrow(id),
 
   getUserProfile: async (
     targetUserId: string,
     requester: TokenPayload,
   ): Promise<User> => {
     const targetUser = await findUserOrThrow(targetUserId);
-    assertCanReachUser(requester, targetUser);
 
     if (targetUser.role === "STUDENT") {
       assertCanAccessStudentData(requester, targetUserId);
@@ -151,7 +138,7 @@ export const userService = {
     requester: TokenPayload,
   ): Promise<User> => {
     const targetUser = await findUserOrThrow(targetUserId);
-    assertCanReachUser(requester, targetUser);
+    assertCanModifyUser(requester, targetUser);
 
     const updateData = pickFieldsOfRole(
       targetUser.role,

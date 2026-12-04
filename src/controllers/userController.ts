@@ -25,7 +25,6 @@ export const userController = {
     ): Promise<void> => {
       const users = await userService.getAllUsers(
         req.query as { role?: UserRole; classGroup?: string; search?: string },
-        req.user!,
       );
       res.status(200).json({
         status: "success",
@@ -36,8 +35,8 @@ export const userController = {
   ),
 
   listStaff: catchAsync(
-    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-      const users = await userService.getStaff(req.user!);
+    async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const users = await userService.getStaff();
       res.status(200).json({
         status: "success",
         results: users.length,
@@ -91,7 +90,7 @@ export const userController = {
       req: AuthenticatedRequest<IdParams>,
       res: Response,
     ): Promise<void> => {
-      const user = await userService.getUserById(req.params.id, req.user!);
+      const user = await userService.getUserById(req.params.id);
       res.status(200).json({ status: "success", data: { user } });
     },
   ),
