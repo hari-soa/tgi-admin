@@ -82,14 +82,14 @@ export const resultController = {
       req: AuthenticatedRequest<IdParams>,
       res: Response,
     ): Promise<void> => {
-      const { pdfUrl } = await resultService.generateAndExportPdf(
+      const document = await resultService.generateAndExportPdf(
         req.params.id,
         req.user!,
       );
       res.status(200).json({
         status: "success",
-        message: "Report card PDF generated successfully",
-        data: { pdfUrl },
+        message: "Annual transcript PDF generated successfully",
+        data: document,
       });
     },
   ),

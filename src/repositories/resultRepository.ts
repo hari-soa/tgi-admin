@@ -175,6 +175,18 @@ export const resultRepository = {
     return result || null;
   },
 
+  findByClassGroupAndYear: async (
+    classGroup: string,
+    academicYear: string,
+  ): Promise<AnnualResult[]> => {
+    const { rows } = await pool.query(
+      `SELECT ${RESULT_COLUMNS} FROM annual_results
+       WHERE class_group = $1 AND academic_year = $2;`,
+      [classGroup, academicYear],
+    );
+    return attachSubjects(rows);
+  },
+
   findByStudentId: async (studentId: string): Promise<AnnualResult[]> => {
     const { rows } = await pool.query(
       `SELECT ${RESULT_COLUMNS} FROM annual_results
@@ -199,12 +211,5 @@ export const resultRepository = {
       [status ?? null, decision ?? null, adminId, id],
     );
     return rowCount ? resultRepository.findById(id) : null;
-  },
-
-  updatePdfExportUrl: async (id: string, pdfUrl: string): Promise<void> => {
-    await pool.query(
-      `UPDATE annual_results SET pdf_export_url = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2;`,
-      [pdfUrl, id],
-    );
   },
 };

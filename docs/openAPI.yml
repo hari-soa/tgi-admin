@@ -16,6 +16,8 @@ info:
     **Super administrator** – listed with the staff and readable like any other account, but only the super administrator can update his own account. Nobody can delete it, not even himself.
 
     **Grade workflow** – the admin opens a grade session, the secretary fills and submits it (grades are out of 20, a missing grade means the student is absent), the admin can correct the submitted grades then validates the session: grades are published and each report card is recomputed with the coefficients of the subjects.
+
+    **Result exports** – the admin dashboard lists the three exportable classes (`SECONDE`, `PREMIERE`, `TERMINALE`). The PDF of every operation is returned as base64 so that the client can preview it before downloading it. Exam report cards are available as soon as one session of an exam is validated; the annual transcript is available once the six exams (semi-trimester and trimester of the three terms) have grades. Archiving the annual transcript starts a new academic year for the class: the exports start again from zero while the results stay in the profile of each student.
 servers:
   - url: /api/v1
     description: Current server
@@ -29,6 +31,7 @@ tags:
   - name: Attendance
   - name: Grades
   - name: Results
+  - name: Result exports
 security:
   - bearerAuth: []
 paths:
@@ -2066,7 +2069,8 @@ paths:
       tags:
         - Results
       operationId: exportResultPdf
-      summary: Generate the PDF of a report card
+      summary: Generate the annual transcript PDF of one student
+      description: The transcript always shows the six exam columns, the exams without grades are left empty. The general average is filled once the six exams have grades.
       x-roles:
         - ADMIN
         - SECRETARY
@@ -2088,17 +2092,155 @@ paths:
                   message:
                     type: string
                   data:
-                    type: object
-                    properties:
-                      pdfUrl:
-                        type: string
-                        example: /uploads/report-cards/report-card_<studentId>_2026-2027.pdf
+                    $ref: '#/components/schemas/GeneratedPdf'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /result-exports:
+    get:
+      tags:
+        - Result exports
+      operationId: listResultExports
+      summary: Exportable classes of the current academic year
+      description: One entry per class (SECONDE, PREMIERE, TERMINALE) with the exams that already have validated grades. The data follows the validated sessions automatically.
+      x-roles:
+        - ADMIN
+      responses:
+        '200':
+          description: Classes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  results:
+                    type: integer
+                  data:
+                    type: object
+                    properties:
+                      classes:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ClassExportOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /result-exports/{classGroup}/report-cards:
+    get:
+      tags:
+        - Result exports
+      operationId: previewClassExamReportCards
+      summary: PDF of the exam report cards of a class
+      description: One report card per student, sorted by class number, two report cards per page. Without term and examType the latest exam with validated grades is used.
+      x-roles:
+        - ADMIN
+      parameters:
+        - $ref: '#/components/parameters/ExportClassGroupPath'
+        - name: term
+          in: query
+          schema:
+            $ref: '#/components/schemas/Term'
+        - name: examType
+          in: query
+          schema:
+            $ref: '#/components/schemas/ExamType'
+      responses:
+        '200':
+          description: PDF generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/GeneratedPdf'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /result-exports/{classGroup}/transcripts:
+    get:
+      tags:
+        - Result exports
+      operationId: previewClassAnnualTranscripts
+      summary: PDF of the annual transcripts of a class
+      description: One transcript per student, sorted by class number, one transcript per page. Only available once the six exams have grades.
+      x-roles:
+        - ADMIN
+      parameters:
+        - $ref: '#/components/parameters/ExportClassGroupPath'
+      responses:
+        '200':
+          description: PDF generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/GeneratedPdf'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /result-exports/{classGroup}/archive:
+    post:
+      tags:
+        - Result exports
+      operationId: archiveClassAcademicYear
+      summary: Close the academic year of a class after its annual export
+      description: The exports of the class start again from zero for the next academic year. The results stay in the profile of each student. Refused while a grade session of the year is waiting for validation.
+      x-roles:
+        - ADMIN
+      parameters:
+        - $ref: '#/components/parameters/ExportClassGroupPath'
+      responses:
+        '200':
+          description: Academic year archived
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      archive:
+                        $ref: '#/components/schemas/ArchivedAcademicYear'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
 components:
   securitySchemes:
     bearerAuth:
@@ -2127,6 +2269,16 @@ components:
       schema:
         type: string
         format: uuid
+    ExportClassGroupPath:
+      name: classGroup
+      in: path
+      required: true
+      schema:
+        type: string
+        enum:
+          - SECONDE
+          - PREMIERE
+          - TERMINALE
   responses:
     ValidationError:
       description: Invalid input data
@@ -3330,6 +3482,75 @@ components:
         updatedAt:
           type: string
           format: date-time
+    GeneratedPdf:
+      type: object
+      properties:
+        fileName:
+          type: string
+          example: bulletins_seconde_semi-trimestriel-i_2026-2027.pdf
+        pdfBase64:
+          type: string
+          format: byte
+          description: The PDF file encoded in base64
+        documentCount:
+          type: integer
+          description: Number of report cards or transcripts in the PDF
+    ExamAvailability:
+      type: object
+      properties:
+        term:
+          $ref: '#/components/schemas/Term'
+        examType:
+          $ref: '#/components/schemas/ExamType'
+        subjectCount:
+          type: integer
+          description: Number of subjects with validated grades for this exam
+    ClassExportOverview:
+      type: object
+      properties:
+        classGroup:
+          type: string
+          enum:
+            - SECONDE
+            - PREMIERE
+            - TERMINALE
+        academicYear:
+          type: string
+          example: 2026-2027
+        studentCount:
+          type: integer
+        exams:
+          type: array
+          description: Exams with validated grades, in chronological order
+          items:
+            $ref: '#/components/schemas/ExamAvailability'
+        currentExam:
+          type: object
+          nullable: true
+          description: Latest exam with validated grades, null while no exam has grades
+          properties:
+            term:
+              $ref: '#/components/schemas/Term'
+            examType:
+              $ref: '#/components/schemas/ExamType'
+        annualTranscriptAvailable:
+          type: boolean
+          description: True once the six exams have grades
+    ArchivedAcademicYear:
+      type: object
+      properties:
+        classGroup:
+          type: string
+          enum:
+            - SECONDE
+            - PREMIERE
+            - TERMINALE
+        closedAcademicYear:
+          type: string
+          example: 2026-2027
+        newAcademicYear:
+          type: string
+          example: 2027-2028
     CreateResultRequest:
       type: object
       additionalProperties: false

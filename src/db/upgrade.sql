@@ -54,3 +54,9 @@ ALTER COLUMN date_of_birth DROP NOT NULL,
 ALTER COLUMN address DROP NOT NULL,
 ALTER COLUMN parents_email DROP NOT NULL,
 ALTER COLUMN parents_contact_number DROP NOT NULL;
+
+CREATE TABLE IF NOT EXISTS class_academic_years (
+    class_group class_group_enum PRIMARY KEY,
+    academic_year VARCHAR(20) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);

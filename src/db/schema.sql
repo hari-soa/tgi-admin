@@ -221,6 +221,12 @@ CREATE TABLE annual_result_subject_breakdowns (
     subject_overall_average NUMERIC(6, 2)
 );
 
+CREATE TABLE class_academic_years (
+    class_group class_group_enum PRIMARY KEY,
+    academic_year VARCHAR(20) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE announcements (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     title VARCHAR(200) NOT NULL,

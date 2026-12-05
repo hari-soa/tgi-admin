@@ -431,18 +431,18 @@ export const gradeRepository = {
   findPublishedForStudent: async (
     studentId: string,
     classGroup: string,
-    startDate: string,
-    endDate: string,
+    academicYear: string,
   ): Promise<PublishedGradeRow[]> => {
     const { rows } = await pool.query(
       `SELECT g.subject_id AS "subjectId", s.name AS "subjectName", s.coefficient::float AS coefficient,
               g.exam_type AS "examType", g.term, g.value::float AS value
        FROM grades g
        JOIN subjects s ON s.id = g.subject_id
+       JOIN grade_sessions gs ON gs.id = g.session_id
        WHERE g.student_id = $1 AND g.class_group = $2 AND g.status = 'PUBLISHED'
-         AND g.evaluation_date >= $3 AND g.evaluation_date < $4
+         AND gs.academic_year = $3
        ORDER BY g.evaluation_date ASC, g.created_at ASC;`,
-      [studentId, classGroup, startDate, endDate],
+      [studentId, classGroup, academicYear],
     );
     return rows;
   },
