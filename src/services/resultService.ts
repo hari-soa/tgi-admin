@@ -9,39 +9,14 @@ import {
 } from "../repositories/gradeRepository";
 import { userRepository } from "../repositories/userRepository";
 import { CreateAnnualResultDto } from "../dtos/resultDto";
-import {
-  AnnualResult,
-  SubjectGradeBreakdown,
-  SubjectGradeField,
-} from "../models/resultModel";
+import { AnnualResult, SubjectGradeBreakdown } from "../models/resultModel";
+import { Student } from "../models/studentModel";
 import { TokenPayload } from "../utils/jwt";
 import { AppError } from "../utils/AppError";
 import { assertCanAccessStudentData } from "../utils/accessControl";
-import { pdfService } from "./pdfService";
-
-const TERM_NUMBER: Record<string, number> = {
-  FIRST_TRIMESTER: 1,
-  SECOND_TRIMESTER: 2,
-  THIRD_TRIMESTER: 3,
-};
-
-const roundToTwoDecimals = (value: number): number =>
-  Math.round(value * 100) / 100;
-
-const getGradeField = (term: string, examType: string): SubjectGradeField => {
-  const examSuffix =
-    examType === "SEMI_TRIMESTER" ? "SemiTrimesterGrade" : "TrimesterGrade";
-  return `term${TERM_NUMBER[term]}${examSuffix}` as SubjectGradeField;
-};
-
-const GRADE_FIELDS: SubjectGradeField[] = [
-  "term1SemiTrimesterGrade",
-  "term1TrimesterGrade",
-  "term2SemiTrimesterGrade",
-  "term2TrimesterGrade",
-  "term3SemiTrimesterGrade",
-  "term3TrimesterGrade",
-];
+import { GRADE_FIELDS, getExamDefinition } from "../utils/exams";
+import { roundToTwoDecimals } from "../utils/math";
+import { examExportService } from "./examExportService";
 
 const createEmptyBreakdown = (
   subject: AbsentSubjectRow | PublishedGradeRow,
@@ -78,7 +53,8 @@ const buildSubjectBreakdowns = (
   publishedGrades.forEach((grade) => {
     const breakdown =
       breakdownBySubject.get(grade.subjectId) ?? createEmptyBreakdown(grade);
-    breakdown[getGradeField(grade.term, grade.examType)] = roundToTwoDecimals(
+    breakdown[getExamDefinition(grade.term, grade.examType).gradeField] =
+      roundToTwoDecimals(
       grade.value * grade.coefficient,
     );
     breakdownBySubject.set(grade.subjectId, breakdown);
@@ -88,11 +64,6 @@ const buildSubjectBreakdowns = (
     ...breakdown,
     subjectOverallAverage: computeSubjectAverage(breakdown),
   }));
-};
-
-const getAcademicYearBounds = (academicYear: string) => {
-  const [startYear, endYear] = academicYear.split("-");
-  return { startDate: `${startYear}-09-01`, endDate: `${endYear}-09-01` };
 };
 
 const getResultOrThrow = async (id: string): Promise<AnnualResult> => {
@@ -131,7 +102,6 @@ export const resultService = {
     secretaryId: string,
     adminId: string,
   ): Promise<void> => {
-    const { startDate, endDate } = getAcademicYearBounds(academicYear);
     const uniqueStudentIds = [...new Set(studentIds)];
 
     await Promise.all(
@@ -140,8 +110,7 @@ export const resultService = {
           gradeRepository.findPublishedForStudent(
             studentId,
             classGroup,
-            startDate,
-            endDate,
+            academicYear,
           ),
           gradeRepository.findAbsentSubjectsForStudent(
             studentId,
@@ -216,14 +185,13 @@ export const resultService = {
     const result = await getResultOrThrow(resultId);
     assertCanReadResult(requester, result);
 
-    const student = await userRepository.findById(result.studentId);
-    const studentName = student
-      ? `${student.firstName} ${student.lastName}`
-      : result.studentId;
+    const student = (await userRepository.findById(result.studentId)) as
+      | Student
+      | null;
+    if (!student) {
+      throw new AppError("Student not found", 404);
+    }
 
-    const pdfUrl = await pdfService.generateReportCardPdf(result, studentName);
-    await resultRepository.updatePdfExportUrl(resultId, pdfUrl);
-
-    return { pdfUrl };
+    return examExportService.exportStudentTranscript(student, result);
   },
 };

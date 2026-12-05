@@ -12,7 +12,7 @@ import {
 import { SessionSubmission } from "../repositories/gradeRepository";
 import { GradeSession, GradeSessionStatus } from "../models/gradeModel";
 import { AppError } from "../utils/AppError";
-import { getAcademicYear } from "../utils/academicYear";
+import { academicYearService } from "./academicYearService";
 
 const STATUSES_VISIBLE_TO_SECRETARY: GradeSessionStatus[] = [
   "OPEN",
@@ -150,7 +150,7 @@ export const gradeService = {
       dto.subjectId,
       dto.examType,
       dto.term,
-      getAcademicYear(),
+      await academicYearService.getCurrentYear(dto.classGroup),
       adminId,
     );
   },

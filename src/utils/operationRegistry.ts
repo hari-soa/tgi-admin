@@ -8,6 +8,7 @@ import { disciplinaryController } from "../controllers/disciplinaryController";
 import { teacherAttendanceController } from "../controllers/teacherAttendanceController";
 import { gradeController } from "../controllers/gradeController";
 import { resultController } from "../controllers/resultController";
+import { examExportController } from "../controllers/examExportController";
 
 export const operationHandlers: Record<string, RequestHandler> = {
   ...specController,
@@ -19,4 +20,5 @@ export const operationHandlers: Record<string, RequestHandler> = {
   ...teacherAttendanceController,
   ...gradeController,
   ...resultController,
+  ...examExportController,
 };
