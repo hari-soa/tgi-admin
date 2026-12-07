@@ -265,7 +265,9 @@ const toFileNameSegment = (text: string): string =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .split("-")
+    .filter((word) => word !== "")
+    .join("-")
     .toLowerCase();
 
 const toGeneratedPdf = (
