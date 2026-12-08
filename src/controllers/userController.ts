@@ -35,8 +35,8 @@ export const userController = {
   ),
 
   listStaff: catchAsync(
-    async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
-      const users = await userService.getStaff();
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const users = await userService.getStaff(req.user!);
       res.status(200).json({
         status: "success",
         results: users.length,
