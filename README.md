@@ -107,6 +107,7 @@ Flow of a request: specification middleware (route, token, role, validation) →
 - The login is the email and the password is the matricule.
 - Email and contact number are not set at creation; they are added when the profile is updated.
 - Changing the matricule renews the password unless one is given.
+- In the staff list, the matricule is only returned to the administrators and to the owner of the account.
 
 ### Grades
 
