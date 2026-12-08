@@ -18,6 +18,9 @@ import {
 import { User } from "../models/userModel";
 
 const PASSWORD_SALT_ROUNDS = 10;
+const ADMIN_ROLE = "ADMIN";
+
+export type StaffMember = Omit<User, "matricule"> & { matricule?: string };
 
 const hashPassword = (plainPassword: string): Promise<string> =>
   bcrypt.hash(plainPassword, PASSWORD_SALT_ROUNDS);
@@ -61,6 +64,20 @@ const pickFieldsOfRole = (
       .map((field) => [field, updateData[field]]),
   );
 
+const canSeeMatricule = (requester: TokenPayload, user: User): boolean =>
+  requester.role === ADMIN_ROLE || requester.userId === user.id;
+
+const hideMatriculeFromOthers = (
+  requester: TokenPayload,
+  user: User,
+): StaffMember => {
+  if (canSeeMatricule(requester, user)) {
+    return user;
+  }
+  const { matricule, ...userWithoutMatricule } = user;
+  return userWithoutMatricule;
+};
+
 const findUserOrThrow = async (id: string): Promise<User> => {
   const user = await userRepository.findById(id);
   if (!user) {
@@ -73,9 +90,11 @@ export const userService = {
   getAllUsers: (filters: UserFilters): Promise<User[]> =>
     userRepository.getAllUsers(filters),
 
-  getStaff: async (): Promise<User[]> => {
+  getStaff: async (requester: TokenPayload): Promise<StaffMember[]> => {
     const everyone = await userRepository.getAllUsers();
-    return everyone.filter((user) => user.role !== "STUDENT");
+    return everyone
+      .filter((user) => user.role !== "STUDENT")
+      .map((user) => hideMatriculeFromOthers(requester, user));
   },
 
   createAdministrator: async (dto: CreateAdministratorDto): Promise<User> => {
