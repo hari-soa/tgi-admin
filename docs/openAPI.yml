@@ -213,7 +213,7 @@ paths:
         - Users
       operationId: listStaff
       summary: List the staff (every non-student account)
-      description: The super administrator is listed like any other account.
+      description: The super administrator is listed like any other account. The matricule is only returned to the administrators and to the owner of the account.
       x-roles:
         - ADMIN
         - SECRETARY
