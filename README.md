@@ -50,7 +50,6 @@ Once running:
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | PostgreSQL connection                                                              |
 | `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`               | account created or promoted as super administrator at startup                      |
 | `SCHOOL_TIME_ZONE`                                        | time zone used to decide whether a teacher is late (default `Indian/Antananarivo`) |
-| `RENDER_EXTERNAL_URL`                                     | public URL of the server, set automatically by Render; enables the keep-alive ping |
 
 Never commit the `.env` file.
 
@@ -137,3 +136,13 @@ is not ranked for the subject.
 - Start command: `npm start`
 - Set the environment variables above. Use the internal database URL host when the service and the database share a region; with an external host, the connection needs SSL.
 - Run `src/db/upgrade.sql` (or `schema.sql` on an empty database) before the first start.
+
+## Fallback deployment (Railway)
+
+Railway answers when the Render service is asleep. The frontend does the switch with `VITE_API_FALLBACK_URL`.
+
+- Build command: `npm install && npm run build`
+- Start command: `npm start`
+- Use the same database and the same `JWT_SECRET` as on Render, so that data and sessions are shared.
+- Reach the database through its external host and set `DB_SSL` to `true`.
+- Generate a public domain, then set `VITE_API_FALLBACK_URL` on the frontend to `https://<domain>/api/v1`.
