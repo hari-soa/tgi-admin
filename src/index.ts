@@ -14,7 +14,6 @@ import {
 } from "./utils/specification";
 import { connectDB } from "./config/db";
 import { seedSuperAdmin } from "./seeders/adminSeeder";
-import { startKeepAlive } from "./utils/keepAlive";
 
 const DEFAULT_PORT = 3000;
 const JSON_BODY_LIMIT = "5mb";
@@ -60,7 +59,6 @@ const startServer = async (): Promise<void> => {
       console.log(`Server running on http://localhost:${PORT}`);
       console.log(`API documentation: http://localhost:${PORT}${DOCS_PATH}`);
       console.log(`API specification: http://localhost:${PORT}${SPEC_PATH}`);
-      startKeepAlive();
     });
   } catch (error) {
     console.error("Failed to start server:", error);
