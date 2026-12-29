@@ -1,7 +1,124 @@
 # TGI Admin – Backend
 
-REST API of the school administration application of Collège Saint Michel (TGI Amparibe).
-Node.js, TypeScript, Express and PostgreSQL.
+REST API of the school administration application of Collège Saint Michel (TGI Amparibe). It manages
+accounts, grades, report cards, teacher attendance, discipline and announcements.
+
+This repository holds the server. The web interface is in
+[tgi-admin-ui](https://github.com/hari-soa/tgi-admin-ui).
+
+## Stack
+
+| Area           | Technology                                                 |
+| -------------- | ---------------------------------------------------------- |
+| Server         | Node.js, TypeScript, Express 5                             |
+| Database       | PostgreSQL                                                 |
+| API contract   | OpenAPI 3, express-openapi-validator, Swagger UI           |
+| Security       | JSON Web Token, bcrypt, Helmet                             |
+| PDF            | PDFKit                                                     |
+| Quality        | GitHub Actions, CodeQL                                     |
+| Hosting        | Render, with Railway as fallback                           |
+| Interface      | React 18, Vite, Tailwind CSS, hosted on Vercel             |
+
+## Roles
+
+| Role      | Can do                                                                                             |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| Admin     | manage accounts, subjects, announcements, attendance and student files; open and publish grades   |
+| Secretary | enter and submit grades, browse the staff                                                          |
+| Student   | read announcements, grades, report cards and discipline history                                    |
+| Teacher   | listed in the staff, assigned to subjects and followed in attendance; no dedicated interface yet   |
+
+A super administrator is also an admin. Only this account can modify itself and nobody can delete it.
+
+## Interfaces
+
+The interface is in French, with a white and blue theme. It adapts to computers, tablets and phones: the
+sidebar becomes a bottom navigation bar on small screens. It can also be installed as a progressive web app.
+
+### Sign in
+
+Email and matricule.
+
+### Admin
+
+| Screen                  | Content                                                                                               |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| "Dashboard"             | key figures, creation shortcuts, subjects per class, grades waiting for validation, result exports    |
+| "Liste des étudiants"   | students sorted by class then matricule, class filter, account activation, student file, report card  |
+| "Liste du personnel"    | staff cards and profiles                                                                              |
+| "Pointage Professeurs"  | attendance slots of a day, with present, late or absent status                                        |
+| "Annonces"              | create, edit and delete announcements                                                                 |
+| "Mon profil"            | view and edit the profile                                                                             |
+
+### Secretary
+
+| Screen               | Content                                        |
+| -------------------- | ---------------------------------------------- |
+| "Dashboard"          | grade sessions waiting to be filled            |
+| "Gestion des Notes"  | grade entry, draft and submission to the admin |
+| "Liste du personnel" | staff cards and profiles                       |
+| "Mon profil"         | personal information                           |
+
+### Student
+
+| Screen                   | Content                                              |
+| ------------------------ | ---------------------------------------------------- |
+| "Accueil"                | latest result, announcements, recent history         |
+| "Notes & Bulletins"      | grades per subject, average, rank and PDF transcript |
+| "Historique & Remarques" | absences, lateness, sanctions and remarks            |
+| "Liste du personnel"     | staff cards and profiles                             |
+| "Annonces"               | announcements for everyone or for the class          |
+| "Mon profil"             | personal information                                 |
+
+## Features
+
+### Accounts and student files
+
+- Students, teachers, secretaries and administrators, with a profile picture.
+- Email and contact number are added when the profile is edited.
+- A student file gathers personal data, discipline history (absence, lateness, suspension, infirmary,
+  early leave permit) and remarks.
+- Staff matricules are only visible to administrators and to their owner.
+
+### Grades
+
+1. The admin opens a session: class, subject, exam type and term.
+2. The secretary enters the grades out of 20 and submits them.
+3. The admin corrects them if needed and writes the reason of each absence.
+4. The admin publishes them and the report cards are computed.
+
+A student without a grade is marked absent: the absence is added to the student file and the subject is not
+counted in the averages.
+
+### Report cards and exports
+
+- Each year has three terms, each with a half-term exam and a term exam.
+- A report card grade is the grade out of 20 multiplied by the subject coefficient.
+- Averages and class ranks are computed automatically.
+- The admin previews and downloads one PDF for a whole class: exam report cards, or annual transcripts once
+  the six exams have grades.
+- Archiving the annual transcripts starts a new academic year for the class; past results stay in each profile.
+
+### Teacher attendance
+
+- Weekly slots per teacher, subject and class.
+- Lateness is computed with the school time zone; an absence can carry a reason.
+- A teacher cannot have more than two classes at the same time.
+
+### Announcements
+
+Sent to everyone or to selected classes, with a normal or urgent priority.
+
+## Demo account
+
+| Email            | Password   |
+| ---------------- | ---------- |
+| `demo@gmail.com` | `demopass` |
+
+- It opens the admin interface, with the same screens, layout and PDF exports as a real account.
+- All its data is fictional: people, subjects, grades, announcements and attendance.
+- It is read-only: every change is refused with a message.
+- It never sends a request to the server, so real data cannot be reached from it.
 
 ## OpenAPI-first design
 
@@ -15,135 +132,24 @@ Node.js, TypeScript, Express and PostgreSQL.
 | Validation        | request schemas, validated by `express-openapi-validator` (`src/middlewares/validateMiddlewares.ts`)                                |
 | Frontend contract | `GET /api/v1/spec` serves the document; the frontend finds the path, method and parameters of each operation from its `operationId` |
 
-To add an endpoint: describe it in `docs/openAPI.yml` (with `operationId` and `x-roles`), add a handler named
-after the `operationId` in the matching controller, then run `npm run check:spec`.
+## Security
 
-## Requirements
+- Every operation except sign-in and the specification requires a token.
+- The specification lists the roles allowed on each operation and validates every request.
+- Passwords are stored hashed.
+- A student can only read their own grades, history and remarks.
 
-- Node.js 20 or later
-- PostgreSQL 14 or later with the `uuid-ossp` extension
-
-## Getting started
-
-```bash
-npm install
-cp .env.example .env
-psql -h localhost -U <user> -d <database> -f src/db/schema.sql
-npm run dev
-```
-
-Once running:
-
-| URL            | Content                                                   |
-| -------------- | --------------------------------------------------------- |
-| `/`            | paths of the API, the documentation and the specification |
-| `/api/v1/docs` | Swagger UI                                                |
-| `/api/v1/spec` | the OpenAPI document as JSON                              |
-
-## Environment variables
-
-| Variable                                                  | Description                                                                        |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `PORT`                                                    | HTTP port (default `3000`)                                                         |
-| `JWT_SECRET`                                              | secret used to sign the tokens                                                     |
-| `JWT_EXPIRES_IN`                                          | token lifetime, for example `24h`                                                  |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | PostgreSQL connection                                                              |
-| `DB_SSL` | set to `true` to connect to the database with SSL |
-| `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`               | account created or promoted as super administrator at startup                      |
-| `SCHOOL_TIME_ZONE`                                        | time zone used to decide whether a teacher is late (default `Indian/Antananarivo`) |
-
-Never commit the `.env` file.
-
-## Scripts
-
-| Command              | Description                                                     |
-| -------------------- | --------------------------------------------------------------- |
-| `npm run dev`        | start with reload (`tsx watch`)                                 |
-| `npm run build`      | compile to `dist/`                                              |
-| `npm start`          | run the compiled server                                         |
-| `npm run check:spec` | fail when the specification and the controllers are out of sync |
-
-## Database
-
-- `src/db/schema.sql`: full schema for a new database.
-- `src/db/upgrade.sql`: idempotent migration for an existing database. Run it before deploying a new version.
-
-## Project structure
+## Architecture
 
 ```
-docs/openAPI.yml          API specification
-scripts/                  checkOpenApiSpec.js
+docs/openAPI.yml   API specification
 src/
-  config/                 database pool
-  controllers/            one handler per operationId
-  db/                     schema.sql, upgrade.sql
-  dtos/                   TypeScript request types
-  middlewares/            authentication, spec validation, error handler
-  models/                 TypeScript entities
-  repositories/           SQL queries
-  seeders/                super administrator seeding
-  services/               business rules, PDF generation
-  utils/                  specification loader, operation registry, access control, helpers
-  index.ts                application entry point
+  controllers/     one handler per operation
+  services/        business rules and PDF generation
+  repositories/    SQL queries
+  middlewares/     authentication, validation, errors
+  dtos/, models/   types
+  db/              schema and migration
 ```
 
-Flow of a request: specification middleware (route, token, role, validation) → controller → service → repository.
-
-## Business rules
-
-### Roles
-
-`ADMIN`, `SECRETARY`, `TEACHER`, `STUDENT`. The allowed roles of each operation are in `x-roles`.
-
-### Super administrator
-
-- Listed in `GET /users` and `GET /users/staff` and readable like any other account.
-- Only the super administrator can update the account.
-- Nobody can delete it, including itself.
-- It cannot be created through the API.
-
-### Accounts
-
-- The login is the email and the password is the matricule.
-- Email and contact number are not set at creation; they are added when the profile is updated.
-- Changing the matricule renews the password unless one is given.
-- In the staff list, the matricule is only returned to the administrators and to the owner of the account.
-
-### Grades
-
-1. The admin opens a session (class, subject, exam type, term) with `createGradeSession`.
-2. The secretary fills the grades out of 20 and sends the session with `submitGradeSession`.
-3. The admin can correct the submitted grades and write absence motifs with `reviseGradeSession`.
-4. The admin publishes with `validateGradeSession`; report cards are recomputed.
-
-A grade is optional. Every active student of the class without a grade is absent: an `ABSENCE` record is
-added to the student file with the current date and time, the motif is written by the admin, and the student
-is not ranked for the subject.
-
-### Report cards
-
-- Each grade of the report card is the grade out of 20 multiplied by the coefficient of the subject.
-- A missing grade stays empty and is not counted in the averages.
-- The overall average is the sum of the weighted subject averages divided by the sum of the coefficients of the counted subjects.
-- Rank is computed per class and academic year; students without any counted subject have no report card.
-- PDFs are generated in memory by `pdfService` (logo in `assets/logo-tgi.jpg`) and returned as base64 so the client can preview them before downloading.
-- `exportResultPdf` returns the annual transcript of one student (the six exam columns are always shown, empty when an exam has no grades).
-- `listResultExports`, `previewClassExamReportCards`, `previewClassAnnualTranscripts` and `archiveClassAcademicYear` drive the admin section "Exportation des résultats" (SECONDE, PREMIERE, TERMINALE).
-- Each class has its own current academic year (table `class_academic_years`, created by `src/db/upgrade.sql`). Archiving the annual transcript moves the class to the next year, so its exports start again from zero while the results stay in each student profile.
-
-## Deployment (Render)
-
-- Build command: `npm install && npm run build`
-- Start command: `npm start`
-- Set the environment variables above. Use the internal database URL host when the service and the database share a region; with an external host, the connection needs SSL.
-- Run `src/db/upgrade.sql` (or `schema.sql` on an empty database) before the first start.
-
-## Fallback deployment (Railway)
-
-Railway answers when the Render service is asleep. The frontend does the switch with `VITE_API_FALLBACK_URL`.
-
-- Build command: `npm install && npm run build`
-- Start command: `npm start`
-- Use the same database and the same `JWT_SECRET` as on Render, so that data and sessions are shared.
-- Reach the database through its external host and set `DB_SSL` to `true`.
-- Generate a public domain, then set `VITE_API_FALLBACK_URL` on the frontend to `https://<domain>/api/v1`.
+A request goes through the specification middleware, then the controller, the service and the repository.
