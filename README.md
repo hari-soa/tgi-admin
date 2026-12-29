@@ -27,7 +27,7 @@ after the `operationId` in the matching controller, then run `npm run check:spec
 
 ```bash
 npm install
-# create a .env file with the variables listed below
+cp .env.example .env
 psql -h localhost -U <user> -d <database> -f src/db/schema.sql
 npm run dev
 ```
@@ -48,6 +48,7 @@ Once running:
 | `JWT_SECRET`                                              | secret used to sign the tokens                                                     |
 | `JWT_EXPIRES_IN`                                          | token lifetime, for example `24h`                                                  |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | PostgreSQL connection                                                              |
+| `DB_SSL` | set to `true` to connect to the database with SSL |
 | `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`               | account created or promoted as super administrator at startup                      |
 | `SCHOOL_TIME_ZONE`                                        | time zone used to decide whether a teacher is late (default `Indian/Antananarivo`) |
 
